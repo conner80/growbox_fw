@@ -144,11 +144,11 @@ Bluetooth::Bluetooth()
     this->isInited = true;
     this->reqBTParams();
     this->pwr->Deactivate();
-    if (this->Password == 0) {
-        this->isInited = false;
-    } else {
-        this->isInited = true;
-    }
+    // The module is considered initialized once it powers up. AT parameters
+    // (name, password, etc.) are read on a best-effort basis: if the module
+    // does not answer AT commands (e.g. KEY is not wired), factory values
+    // stay in effect and the transport mode keeps working.
+    this->isInited = true;
 }
 
 Bluetooth::~Bluetooth() {

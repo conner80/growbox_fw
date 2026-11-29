@@ -1236,6 +1236,8 @@ void Controller::SetMode(bool isStdandart) {
 void Controller::Process() {
     this->checkPumpRunning();
     uint8_t sens = this->readSensors();
+    this->checkBTButton();
+    this->bt->ProcessCommands();
     if (sens == 0) {
         return;
     }
@@ -1259,7 +1261,4 @@ void Controller::Process() {
         this->processPump(devs & SENS_RTC, devs & SENS_SOIL1, devs & SENS_SOIL2);
         this->processHumidifier(devs & SENS_RTC, devs & SENS_AIR);
     }
-
-    this->checkBTButton();
-    this->bt->ProcessCommands();
 }
