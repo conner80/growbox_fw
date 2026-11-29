@@ -700,16 +700,27 @@ uint8_t Controller::readSensors() {
     }
 
     this->last_op = millis();
+    Serial.print(F("Sens readed: "));
     Serial.println(res, HEX);
+    Serial.print(F("Unix-time: "));
     Serial.println(this->pars.Now, DEC);
+    Serial.print(F("Air humidity: "));
     Serial.println(this->pars.AirSensor.Humidity, DEC);
+    Serial.print(F("Air temp: "));
     Serial.println(this->pars.AirSensor.Temperature, 2);
+    Serial.print(F("Soil moisture 1: "));
     Serial.println(this->pars.SoilSensor1, DEC);
+    Serial.print(F("Soil moisture 2: "));
     Serial.println(this->pars.SoilSensor2, DEC);
+    Serial.print(F("Lamp activity: "));
     Serial.println(this->pars.LampActive);
+    Serial.print(F("Fan activity: "));
     Serial.println(this->pars.FanActive);
+    Serial.print(F("Pump activity: "));
     Serial.println(this->pars.PumpActive);
+    Serial.print(F("Humidifier activity: "));
     Serial.println(this->pars.HumidifierActive);
+    Serial.println(F("----------------------------"));
     return res;
 }
 
@@ -895,7 +906,7 @@ void Controller::checkBTButton() {
 }
 
 Controller::Controller() {
-    Serial.println("S");
+    Serial.println(F("Start setup..."));
     this->device_mask = 0x0000;
     this->pump_act = 0;
     this->pump_sleep = millis();
@@ -976,15 +987,33 @@ Controller::Controller() {
     this->bt->OnReceiveData = Controller::onReceive;
 
     this->ReadConfig();
-    this->bt->Activate(false);
-    this->bt->SetName(this->cfg.Bluetooth.Name);
+    Serial.print(F("bt_act (true): "));
+    if (this->bt->Activate(false)) {
+        Serial.println(F("err"));
+    } else {
+        Serial.println(F("ok"));
+    }
+    Serial.print(F("set_nam ("));
+    Serial.print(this->cfg.Bluetooth.Name);
+    Serial.print(F("): "));
+    if (this->bt->SetName(this->cfg.Bluetooth.Name)) {
+        Serial.println(F("err"));
+    } else {
+        Serial.println(F("ok"));
+    }
     char buf[10] = {0x00};
     itoa(this->cfg.Bluetooth.Password, buf, 10);
-    this->bt->SetPassword(buf);
+    Serial.print("set_pass ()");
+    Serial.print(this->cfg.Bluetooth.Password);
+    Serial.print(F("): "));
+    if (this->bt->SetPassword(buf)) {
+        Serial.println(F("err"));
+    } else {
+        Serial.println(F("ok"));
+    }
     this->bt->ChangeMode(false);
-    delay(500);
     this->last_op = 0;
-    Serial.println("E");
+    Serial.println(F("End setup"));
 }
 
 Controller::~Controller() {

@@ -206,21 +206,17 @@ uint8_t Bluetooth::Deactivate() {
 }
 
 uint8_t Bluetooth::ChangeMode(bool isConfig) {
-    if (this->port == nullptr || !this->IsActivated()) {
+    if (this->port == nullptr) {
         return 1;
     }
-    this->port->end();
-    if (isConfig) {
-        digitalWrite(BT_MODE_PIN, HIGH);
-        this->port->begin(38400);
-        this->status = EnumStatus::Config;
-    } else {
-        digitalWrite(BT_MODE_PIN, LOW);
-        this->port->begin(9600);
-        this->status = EnumStatus::Transport;
+    if (this->IsActivated()) {
+        if (this->Deactivate()) {
+            return 1;
+        } 
     }
-    delay(100);
-    return 0;
+    delay(300);
+
+    return this->Activate(!isConfig);
 }
 
 uint8_t Bluetooth::SendATPing() {
