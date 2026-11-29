@@ -81,6 +81,7 @@ void Controller::setBTName(Controller *instance, const uint8_t *req_data, const 
         resp.Code = 0x01;
     } else {
         memcpy(&req, req_data, sizeof(CmdBTSetNameRequest));
+        req.Name[sizeof(req.Name) - 1] = '\0';
         size_t len = strlen(req.Name);
         if (len > 32 || len < 1) {
             resp.Code = 0x01;
@@ -109,6 +110,7 @@ void Controller::setBTPass(Controller * instance, const uint8_t * req_data, cons
         resp.Code = 0x01;
     } else {
         memcpy(&req, req_data, sizeof(CmdBTSetPassRequest));
+        req.Pass[sizeof(req.Pass) - 1] = '\0';
         size_t len = strlen(req.Pass);
         if (len > 4 || len < 1) {
             resp.Code = 0x01;
@@ -707,7 +709,10 @@ uint8_t Controller::readSensors() {
     Serial.print(F("Air humidity: "));
     Serial.println(this->pars.AirSensor.Humidity, DEC);
     Serial.print(F("Air temp: "));
-    Serial.println(this->pars.AirSensor.Temperature, 2);
+    float airTemp = this->pars.AirSensor.Temperature;
+    Serial.print((int)airTemp);
+    Serial.print(F("."));
+    Serial.println((int)(airTemp * 100.0) % 100);
     Serial.print(F("Soil moisture 1: "));
     Serial.println(this->pars.SoilSensor1, DEC);
     Serial.print(F("Soil moisture 2: "));
@@ -982,11 +987,11 @@ Controller::Controller() {
 #endif
 
     this->bt = new Bluetooth();
-    this->bt->IdleOfflineDelay = this->cfg.Bluetooth.OnlineDelay;
     this->bt->Context = this;
     this->bt->OnReceiveData = Controller::onReceive;
 
     this->ReadConfig();
+    this->bt->IdleOfflineDelay = this->cfg.Bluetooth.OnlineDelay;
     Serial.print(F("bt_act (true): "));
     if (this->bt->Activate(false)) {
         Serial.println(F("err"));
@@ -1060,7 +1065,7 @@ uint16_t Controller::Devices() {
 
 void Controller::ResetConfig()
 {
-    this->cfg = DEFAULT_CONFIGURATION;
+    memcpy_P(&this->cfg, &DEFAULT_CONFIGURATION, sizeof(GrowConfig));
 }
 
 uint8_t Controller::ReadConfig() {

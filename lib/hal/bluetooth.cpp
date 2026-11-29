@@ -66,10 +66,10 @@ void Bluetooth::onReceive(const uint8_t cmd) {
         return;
     }
 
-    uint8_t asw_buf[255] = {0x00};
+    uint8_t asw_buf[80] = {0x00};
     size_t asw_len = 0;
     this->OnReceiveData(this->Context, cmd, this->req_buf, this->req_len, asw_buf, &asw_len);
-    if (asw_len > 0 && asw_len <= 255) {
+    if (asw_len > 0 && asw_len <= sizeof(asw_buf)) {
         memcpy(this->req_buf, asw_buf, asw_len);
         this->req_len = asw_len;
         this->SendAnswer(cmd, asw_buf, asw_len);
@@ -90,8 +90,23 @@ void Bluetooth::sendNACK() {
     this->port->write((uint8_t*)&packet, sizeof(packet));
 }
 
+/*!
+* @brief Copy a string into a fixed-size buffer with truncation
+* @param[inout] dst Destination buffer
+* @param[in] dstSize Destination buffer size in bytes
+* @param[in] src Source string
+*/
+static void boundedCopy(char *dst, size_t dstSize, const char *src) {
+    size_t n = strlen(src);
+    if (n > dstSize - 1) {
+        n = dstSize - 1;
+    }
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
 void Bluetooth::reqBTParams() {
-    if (!this->Activate(false)) {
+    if (this->Activate(false)) {
         return;
     }
     memset(this->Name, 0x00, sizeof(this->Name));
@@ -99,19 +114,19 @@ void Bluetooth::reqBTParams() {
     memset(this->Version, 0x00, sizeof(this->Version));
     this->Password = 0;
     char buf[35] = {0x00};
-    if (this->GetAddr(buf)) {
-        strcpy(this->Address, buf);
+    if (!this->GetAddr(buf)) {
+        boundedCopy(this->Address, sizeof(this->Address), buf);
     }
     memset(buf, 0x00, sizeof(buf));
-    if (this->GetName(buf)) {
-        strcpy(this->Name, buf);
+    if (!this->GetName(buf)) {
+        boundedCopy(this->Name, sizeof(this->Name), buf);
     }
     memset(buf, 0x00, sizeof(buf));
-    if (this->GetVersion(buf)) {
-        strcpy(this->Version, buf);
+    if (!this->GetVersion(buf)) {
+        boundedCopy(this->Version, sizeof(this->Version), buf);
     }
     memset(buf, 0x00, sizeof(buf));
-    if (this->GetPassword(buf)) {
+    if (!this->GetPassword(buf)) {
         this->Password = (uint16_t)strtoul(buf, NULL, 10);
     }
 }
@@ -308,7 +323,7 @@ uint8_t Bluetooth::SetName(const char *name) {
     if (strstr(data, OK_RESP) != data) {
         return 2;
     }
-    strcpy(this->Name, name);
+    boundedCopy(this->Name, sizeof(this->Name), name);
     return 0;
 }
 
@@ -489,7 +504,7 @@ void Bluetooth::ProcessCommands() {
                 }
                 break;
             case CMD_SET_STATUS:
-                if (b < 3) {
+                if (b < 3 || b > sizeof(this->req_buf)) {
                     this->sendNACK();
                     this->stage = EnumReceiveStage::WAIT_BEGIN;
                 }
@@ -508,12 +523,18 @@ void Bluetooth::ProcessCommands() {
                 this->sendACK();
                 this->stage = EnumReceiveStage::ACK_DATA;
                 this->onReceive(this->cmd);
+            } else if (this->stage == EnumReceiveStage::WAIT_LENGTH) {
+                // Valid length for a data command: start reading payload.
+                // A rejected length has already moved the stage to WAIT_BEGIN.
+                this->stage = EnumReceiveStage::READ_DATA;
             }
 
             break;
         case EnumReceiveStage::READ_DATA:
-            this->req_buf[this->rcv_len] = b;
-            this->rcv_len++;
+            if (this->rcv_len < sizeof(this->req_buf)) {
+                this->req_buf[this->rcv_len] = b;
+                this->rcv_len++;
+            }
             if (this->rcv_len >= this->req_len) {
                 this->sendACK();
                 this->stage = EnumReceiveStage::ACK_DATA;

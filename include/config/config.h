@@ -193,9 +193,9 @@ struct GrowConfig {
 };
 
 /*!
-* @brief The default device configuration
+* @brief The default device configuration (stored in program memory)
 */
-constexpr GrowConfig DEFAULT_CONFIGURATION;
+const GrowConfig DEFAULT_CONFIGURATION PROGMEM;
 
 /*!
 * @brief Check the specified period for full activity

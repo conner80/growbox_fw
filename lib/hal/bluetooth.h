@@ -46,7 +46,7 @@ private:
     bool isCalibrate = false;
     SoftwareSerial *port = nullptr;
     Relay *pwr = nullptr;
-    uint8_t req_buf[255] = {0x00};
+    uint8_t req_buf[96] = {0x00};
     unsigned long last_op;
 protected:
     /*!
