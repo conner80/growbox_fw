@@ -1003,7 +1003,7 @@ Controller::Controller() {
     }
     char buf[10] = {0x00};
     itoa(this->cfg.Bluetooth.Password, buf, 10);
-    Serial.print("set_pass ()");
+    Serial.print("set_pass (");
     Serial.print(this->cfg.Bluetooth.Password);
     Serial.print(F("): "));
     if (this->bt->SetPassword(buf)) {

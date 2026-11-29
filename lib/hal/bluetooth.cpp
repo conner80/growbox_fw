@@ -37,6 +37,8 @@ uint8_t Bluetooth::sendATCommand(const char *cmd, char *asw, size_t len) {
     if (strstr(cmd, "AT") != cmd) {
         return 2;
     }
+    Serial.print(F("AT_request: "));
+    Serial.println(cmd);
     this->port->println(cmd);
     delay(BT_AT_PROCESSING_DELAY);
     size_t idx = 0;
@@ -49,6 +51,13 @@ uint8_t Bluetooth::sendATCommand(const char *cmd, char *asw, size_t len) {
         }
     }
     asw[idx] = '\0';
+    Serial.print(F("AT-answer: "));
+    if (strlen(asw) <= len) {
+        Serial.println(asw);
+    } else {
+        Serial.println(F("err"));
+    }
+    
     return 0;
 }
 
@@ -184,7 +193,7 @@ uint8_t Bluetooth::Activate(bool isTransport) {
         this->status = EnumStatus::Config;
         this->port->begin(38400);
     }
-    delay(100);
+    delay(500);
     this->last_op = millis();
     return 0;
 }
